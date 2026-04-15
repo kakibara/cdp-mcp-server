@@ -1,0 +1,22 @@
+{
+  "name": "cdp-mcp-server",
+  "version": "1.0.0",
+  "description": "Universal CDP-based MCP server for Electron app automation",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "cdp-mcp-server": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "chrome-remote-interface": "^0.33.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "@types/node": "^22.0.0"
+  }
+}
