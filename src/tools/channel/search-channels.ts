@@ -17,15 +17,19 @@ export async function execute(args: Record<string, unknown>): Promise<ToolRespon
 
     if (prefix) {
       const lowerPrefix = prefix.toLowerCase();
-      filtered = filtered.filter((ch) => ch.name.toLowerCase().startsWith(lowerPrefix));
+      filtered = filtered.filter((ch) =>
+        ch.name.toLowerCase().startsWith(lowerPrefix) ||
+        (ch.nameNormalized ?? '').toLowerCase().startsWith(lowerPrefix),
+      );
     }
 
     if (category) {
       const lowerCategory = category.toLowerCase();
       filtered = filtered.filter((ch) =>
         ch.name.toLowerCase().includes(lowerCategory) ||
+        (ch.nameNormalized ?? '').toLowerCase().includes(lowerCategory) ||
         ch.topic.toLowerCase().includes(lowerCategory) ||
-        ch.purpose.toLowerCase().includes(lowerCategory)
+        ch.purpose.toLowerCase().includes(lowerCategory),
       );
     }
 

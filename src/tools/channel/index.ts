@@ -10,8 +10,45 @@ import * as searchChannels from './search-channels.js';
 
 export const definitions = [
   {
+    name: 'slack_channel_search',
+    description: 'Find channels by keyword. Searches across channel name, normalized name, topic, and purpose. Includes BOTH public and private channels the user has access to. Use this tool first when looking for any channel.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        category: { type: 'string', description: 'Keyword to search for in channel name, topic, or purpose (partial match, case-insensitive)' },
+        prefix: { type: 'string', description: 'Filter channels whose name starts with this prefix' },
+        includeArchived: { type: 'boolean', description: 'Include archived channels (default: false)' },
+        limit: { type: 'number', description: 'Max results (default: 20, max: 100)' },
+        offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
+      },
+    },
+  },
+  {
+    name: 'slack_channel_list_joined',
+    description: 'List channels the user has joined. Includes public and private channels. Use type filter to narrow down.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        type: { type: 'string', description: '"public", "private", or "all" (default: "all")' },
+        limit: { type: 'number', description: 'Max results (default: 20, max: 100)' },
+        offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
+      },
+    },
+  },
+  {
+    name: 'slack_channel_list_public',
+    description: 'List public channels the user has NOT joined (for discovering new channels to join)',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        limit: { type: 'number', description: 'Max results (default: 20, max: 100)' },
+        offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
+      },
+    },
+  },
+  {
     name: 'slack_channel_get_messages',
-    description: 'Get latest messages from a channel (with optional count or date range)',
+    description: 'Get recent messages from a channel. Requires channel name or ID.',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -19,7 +56,7 @@ export const definitions = [
         count: { type: 'number', description: 'Number of messages to retrieve (default: 50)' },
         before: { type: 'string', description: 'Get messages before this timestamp' },
         after: { type: 'string', description: 'Get messages after this timestamp' },
-        limit: { type: 'number', description: 'Max results to return (default: 20, max: 100)' },
+        limit: { type: 'number', description: 'Max results (default: 20, max: 100)' },
         offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
       },
       required: ['channel'],
@@ -27,7 +64,7 @@ export const definitions = [
   },
   {
     name: 'slack_channel_get_info',
-    description: 'Get channel topic and description',
+    description: 'Get channel details: topic, purpose, member count, privacy status',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -38,7 +75,7 @@ export const definitions = [
   },
   {
     name: 'slack_channel_get_pins',
-    description: 'Get pinned items list for a channel',
+    description: 'Get pinned items in a channel',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -49,7 +86,7 @@ export const definitions = [
   },
   {
     name: 'slack_channel_get_bookmarks',
-    description: 'Get bookmarks list for a channel',
+    description: 'Get bookmarks saved in a channel',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -65,57 +102,21 @@ export const definitions = [
       type: 'object' as const,
       properties: {
         channel: { type: 'string', description: 'Channel name or ID' },
-        limit: { type: 'number', description: 'Max results to return (default: 20, max: 100)' },
+        limit: { type: 'number', description: 'Max results (default: 20, max: 100)' },
         offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
       },
       required: ['channel'],
     },
   },
-  {
-    name: 'slack_channel_list_joined',
-    description: 'List all channels the user has joined',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        limit: { type: 'number', description: 'Max results to return (default: 20, max: 100)' },
-        offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
-      },
-    },
-  },
-  {
-    name: 'slack_channel_list_public',
-    description: 'List public channels the user has not joined',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        limit: { type: 'number', description: 'Max results to return (default: 20, max: 100)' },
-        offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
-      },
-    },
-  },
-  {
-    name: 'slack_channel_search',
-    description: 'Search channels by prefix, category, or including archived channels',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        prefix: { type: 'string', description: 'Channel name prefix to filter by' },
-        category: { type: 'string', description: 'Category keyword to match in name, topic, or purpose' },
-        includeArchived: { type: 'boolean', description: 'Include archived channels (default: false)' },
-        limit: { type: 'number', description: 'Max results to return (default: 20, max: 100)' },
-        offset: { type: 'number', description: 'Offset for pagination (default: 0)' },
-      },
-    },
-  },
 ];
 
 export const handlers: Record<string, (args: Record<string, unknown>) => Promise<ToolResponse>> = {
+  slack_channel_search: searchChannels.execute,
+  slack_channel_list_joined: listJoined.execute,
+  slack_channel_list_public: listPublic.execute,
   slack_channel_get_messages: getMessages.execute,
   slack_channel_get_info: getInfo.execute,
   slack_channel_get_pins: getPins.execute,
   slack_channel_get_bookmarks: getBookmarks.execute,
   slack_channel_get_members: getMembers.execute,
-  slack_channel_list_joined: listJoined.execute,
-  slack_channel_list_public: listPublic.execute,
-  slack_channel_search: searchChannels.execute,
 };

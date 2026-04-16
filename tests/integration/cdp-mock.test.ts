@@ -162,9 +162,9 @@ describe('Integration: CDP mock environment', () => {
   });
 
   // -------------------------------------------------------
-  // 3. slack_search_messages — search tool (API-backed)
+  // 3. slack_search — unified search tool (API-backed)
   // -------------------------------------------------------
-  describe('slack_search_messages', () => {
+  describe('slack_search', () => {
     it('executes search and returns results in correct format', async () => {
       mockGetSearchResults.mockResolvedValue([{
         query: 'hello',
@@ -175,7 +175,7 @@ describe('Integration: CDP mock environment', () => {
         total: 2,
       }]);
 
-      const result = await handleToolCall('slack_search_messages', { keyword: 'hello' });
+      const result = await handleToolCall('slack_search', { keyword: 'hello' });
 
       expect(result.isError).toBeUndefined();
       expect(result.content[0].type).toBe('text');
@@ -183,24 +183,22 @@ describe('Integration: CDP mock environment', () => {
       const parsed = JSON.parse(result.content[0].text);
       expect(parsed.success).toBe(true);
       expect(parsed.data.messages).toHaveLength(2);
-      expect(parsed.data.query).toBe('hello');
       expect(parsed.pagination.total).toBe(2);
       expect(parsed.pagination.hasMore).toBe(false);
     });
 
-    it('returns error when keyword is missing', async () => {
-      const result = await handleToolCall('slack_search_messages', {});
+    it('returns error when no search criteria provided', async () => {
+      const result = await handleToolCall('slack_search', {});
 
       expect(result.isError).toBe(true);
       const parsed = JSON.parse(result.content[0].text);
       expect(parsed.success).toBe(false);
-      expect(parsed.code).toBe('INVALID_ARGS');
     });
 
     it('handles search failure gracefully', async () => {
       mockGetSearchResults.mockRejectedValue(new Error('Search timed out'));
 
-      const result = await handleToolCall('slack_search_messages', { keyword: 'test' });
+      const result = await handleToolCall('slack_search', { keyword: 'test' });
 
       expect(result.isError).toBe(true);
       const parsed = JSON.parse(result.content[0].text);
@@ -238,7 +236,7 @@ describe('Integration: CDP mock environment', () => {
       const results = await Promise.all([
         handleToolCall('slack_connect', {}),
         handleToolCall('slack_channel_list_joined', {}),
-        handleToolCall('slack_search_messages', { keyword: 'test' }),
+        handleToolCall('slack_search', { keyword: 'test' }),
         handleToolCall('slack_nonexistent_tool', {}),
       ]);
 

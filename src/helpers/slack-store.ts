@@ -195,25 +195,40 @@ export async function getReduxState(path?: string): Promise<any> {
 }
 
 export async function getChannels(): Promise<SlackChannel[]> {
-  const data = await slackApiCall('conversations.list', {
-    types: 'public_channel,private_channel',
-    exclude_archived: 'false',
-    limit: '1000',
-  });
-  const channels: any[] = data.channels ?? [];
-  return channels.map((ch: any) => ({
-    id: ch.id ?? '',
-    name: ch.name ?? '',
-    isPrivate: !!ch.is_private,
-    isArchived: !!ch.is_archived,
-    isMember: !!ch.is_member,
-    topic: ch.topic?.value ?? '',
-    purpose: ch.purpose?.value ?? '',
-    memberCount: ch.num_members ?? 0,
-    unreadCount: ch.unread_count ?? 0,
-    unreadMentionCount: ch.unread_count_display ?? 0,
-    lastRead: ch.last_read ?? '',
-  }));
+  const allChannels: SlackChannel[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const params: Record<string, string> = {
+      types: 'public_channel,private_channel',
+      exclude_archived: 'false',
+      limit: '200',
+    };
+    if (cursor) params.cursor = cursor;
+
+    const data = await slackApiCall('conversations.list', params);
+    const channels: any[] = data.channels ?? [];
+    for (const ch of channels) {
+      allChannels.push({
+        id: ch.id ?? '',
+        name: ch.name ?? '',
+        nameNormalized: ch.name_normalized ?? ch.name ?? '',
+        isPrivate: !!ch.is_private,
+        isArchived: !!ch.is_archived,
+        isMember: !!ch.is_member,
+        topic: ch.topic?.value ?? '',
+        purpose: ch.purpose?.value ?? '',
+        memberCount: ch.num_members ?? 0,
+        unreadCount: ch.unread_count ?? 0,
+        unreadMentionCount: ch.unread_count_display ?? 0,
+        lastRead: ch.last_read ?? '',
+      });
+    }
+
+    cursor = data.response_metadata?.next_cursor || undefined;
+  } while (cursor);
+
+  return allChannels;
 }
 
 export async function getChannel(nameOrId: string): Promise<SlackChannel | null> {
@@ -225,6 +240,7 @@ export async function getChannel(nameOrId: string): Promise<SlackChannel | null>
       return {
         id: ch.id ?? '',
         name: ch.name ?? '',
+        nameNormalized: ch.name_normalized ?? ch.name ?? '',
         isPrivate: !!ch.is_private,
         isArchived: !!ch.is_archived,
         isMember: !!ch.is_member,

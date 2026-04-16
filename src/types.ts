@@ -27,6 +27,7 @@ export interface ErrorResult {
 export interface SlackChannel {
   id: string;
   name: string;
+  nameNormalized?: string;
   isPrivate: boolean;
   isArchived: boolean;
   isMember: boolean;

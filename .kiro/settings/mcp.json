@@ -5,14 +5,16 @@
       "args": [
         "/Users/akiyuki.sakakibara/gits/cdp-mcp-server/dist/index.js"
       ],
-      "disabled": false,
+      "disabled": true,
       "autoApprove": [
         "slack_connect",
         "slack_search_by_user",
         "slack_user_search",
         "slack_search_messages",
         "slack_search_my_reactions",
-        "slack_search_with_filters"
+        "slack_search_with_filters",
+        "slack_channel_search",
+        "slack_channel_list_joined"
       ]
     }
   }
