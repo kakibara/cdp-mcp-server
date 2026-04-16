@@ -6,7 +6,10 @@ const MAX_PORT = 65535;
 
 export class CdpClient {
   private client: CDP.Client | null = null;
-  private config: { host: string; port: number } = { host: 'localhost', port: 9222 };
+  private config: { host: string; port: number } = { host: 'localhost', port: 9022 };
+  private reconnectAttempts = 0;
+  private static readonly MAX_RECONNECT_ATTEMPTS = 3;
+  private isManualDisconnect = false;
   private state: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' = 'disconnected';
   private static instance: CdpClient | null = null;
 
@@ -58,11 +61,16 @@ export class CdpClient {
       this.client = await CDP({ host, port, target: targetId }) as any;
 
       this.client!.on('disconnect', () => {
-        this.state = 'disconnected';
         this.client = null;
+        if (!this.isManualDisconnect) {
+          this.handleDisconnect();
+        } else {
+          this.state = 'disconnected';
+        }
       });
 
       this.state = 'connected';
+      this.reconnectAttempts = 0;
 
       const target = targets.find((t: any) => t.id === targetId)!;
       return {
@@ -75,13 +83,14 @@ export class CdpClient {
       this.client = null;
 
       if (err.code === 'ECONNREFUSED') {
-        throw new Error(`Connection refused on ${host}:${port}. Ensure the application is running with remote debugging enabled (--remote-debugging-port=${port}).`);
+        throw new Error(`Slack Desktopが\`--remote-debugging-port=9022\`で起動されていることを確認してください`);
       }
       throw err;
     }
   }
 
   async disconnect(): Promise<void> {
+    this.isManualDisconnect = true;
     if (this.client) {
       try {
         await this.client.close();
@@ -91,6 +100,48 @@ export class CdpClient {
       this.client = null;
     }
     this.state = 'disconnected';
+    this.isManualDisconnect = false;
+  }
+
+  private async handleDisconnect(): Promise<void> {
+    if (this.reconnectAttempts >= CdpClient.MAX_RECONNECT_ATTEMPTS) {
+      this.state = 'disconnected';
+      this.reconnectAttempts = 0;
+      return;
+    }
+
+    this.state = 'reconnecting';
+    const delay = Math.pow(2, this.reconnectAttempts) * 1000; // 1s, 2s, 4s
+    this.reconnectAttempts++;
+
+    await new Promise(resolve => setTimeout(resolve, delay));
+
+    try {
+      await this.connect({ host: this.config.host, port: this.config.port });
+    } catch {
+      // connect failed, the disconnect handler will fire again if needed,
+      // or we've already incremented attempts. If still under max, retry via recursion.
+      if (this.reconnectAttempts < CdpClient.MAX_RECONNECT_ATTEMPTS) {
+        await this.handleDisconnect();
+      } else {
+        this.state = 'disconnected';
+        this.reconnectAttempts = 0;
+      }
+    }
+  }
+
+  async evaluateWithTimeout(expression: string, timeout: number = 5000): Promise<any> {
+    const client = this.getClient();
+    const result = await Promise.race([
+      client.Runtime.evaluate({ expression, returnByValue: true }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error(`操作がタイムアウトしました（${timeout / 1000}秒）`)), timeout)
+      ),
+    ]);
+    if (result.exceptionDetails) {
+      throw new Error(result.exceptionDetails.text ?? 'Expression evaluation failed');
+    }
+    return result.result?.value;
   }
 
   getClient(): CDP.Client {
@@ -122,7 +173,7 @@ export class CdpClient {
     type?: string;
   }): Promise<Array<{ id: string; type: string; title: string; url: string }>> {
     const host = options?.host ?? 'localhost';
-    const port = options?.port ?? 9222;
+    const port = options?.port ?? 9022;
 
     // Validate host even for static method
     if (!ALLOWED_HOSTS.includes(host)) {

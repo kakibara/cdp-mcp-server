@@ -1,0 +1,39 @@
+import type { ToolResponse } from '../../types.js';
+import { getCurrentUser } from '../../helpers/slack-store.js';
+import { getSearchResults } from '../../helpers/slack-dom.js';
+import { applyPagination } from '../../helpers/pagination.js';
+
+export async function execute(args: Record<string, unknown>): Promise<ToolResponse> {
+  try {
+    const currentUser = await getCurrentUser();
+    const query = `@${currentUser.name}`;
+    const results = await getSearchResults(query, 100);
+    const messages = results.length > 0 ? results[0].messages : [];
+
+    const paginated = applyPagination(messages, {
+      limit: args.limit as number | undefined,
+      offset: args.offset as number | undefined,
+    });
+
+    return {
+      content: [{
+        type: 'text',
+        text: JSON.stringify({
+          success: true,
+          data: { query, mentions: paginated.items },
+          pagination: {
+            total: paginated.total,
+            limit: (args.limit as number) ?? 20,
+            offset: (args.offset as number) ?? 0,
+            hasMore: paginated.hasMore,
+          },
+        }),
+      }],
+    };
+  } catch (err: any) {
+    return {
+      content: [{ type: 'text', text: JSON.stringify({ success: false, error: err.message ?? String(err) }) }],
+      isError: true,
+    };
+  }
+}

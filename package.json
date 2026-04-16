@@ -1,15 +1,16 @@
 {
-  "name": "cdp-mcp-server",
+  "name": "slack-mcp-server",
   "version": "1.0.0",
   "description": "Universal CDP-based MCP server for Electron app automation",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "cdp-mcp-server": "dist/index.js"
+    "slack-mcp-server": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "vitest --run"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
@@ -17,6 +18,8 @@
   },
   "devDependencies": {
     "typescript": "^5.7.0",
-    "@types/node": "^22.0.0"
+    "@types/node": "^22.0.0",
+    "vitest": "^3.2.1",
+    "fast-check": "^4.1.1"
   }
 }

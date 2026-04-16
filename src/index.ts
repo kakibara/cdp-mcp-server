@@ -6,7 +6,7 @@ import { toolDefinitions, handleToolCall } from './tools/index.js';
 import { CdpClient } from './cdp-client.js';
 
 const server = new Server(
-  { name: 'cdp-mcp-server', version: '1.0.0' },
+  { name: 'slack-mcp-server', version: '1.0.0' },
   { capabilities: { tools: {} } }
 );
 
@@ -33,6 +33,16 @@ process.on('SIGTERM', cleanup);
 
 // Start server
 const transport = new StdioServerTransport();
-server.connect(transport).then(() => {
-  console.error('CDP MCP Server running on stdio');
+server.connect(transport).then(async () => {
+  console.error('Slack MCP Server running on stdio');
+
+  // Best-effort auto-connect to Slack Desktop on port 9022
+  try {
+    const cdp = CdpClient.getInstance();
+    await cdp.connect({ port: 9022 });
+    console.error('Auto-connected to Slack Desktop on port 9022');
+  } catch {
+    // Connection failed — tools will return errors when called without a connection
+    console.error('Auto-connect to port 9022 failed. Use slack_connect tool to connect manually.');
+  }
 });
