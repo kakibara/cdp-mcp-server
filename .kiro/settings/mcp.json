@@ -11,7 +11,8 @@
         "slack_search_by_user",
         "slack_user_search",
         "slack_search_messages",
-        "slack_search_my_reactions"
+        "slack_search_my_reactions",
+        "slack_search_with_filters"
       ]
     }
   }
